@@ -146,6 +146,11 @@ class Settings : public Singleton<Settings> {
     [[nodiscard]] bool bitrate_adaptive() const { return m_bitrate_adaptive; }
     void set_bitrate_adaptive(bool bitrate_adaptive) { m_bitrate_adaptive = bitrate_adaptive; }
 
+    // Ported from LL27, item 1: present the newest decoded frame instead of
+    // keeping a jitter reserve. Switch 1 defaults to low latency.
+    [[nodiscard]] bool low_latency_video() const { return m_low_latency_video; }
+    void set_low_latency_video(bool enabled) { m_low_latency_video = enabled; }
+
     static int max_bitrate();
     static int default_bitrate(int width, int height, int fps);
 
@@ -368,6 +373,11 @@ class Settings : public Singleton<Settings> {
     int m_bitrate = 10000;
     bool m_bitrate_auto = true;
     bool m_bitrate_adaptive = false;
+#if defined(__SWITCH__) && !defined(__SWITCH2__)
+    bool m_low_latency_video = true;
+#else
+    bool m_low_latency_video = false;
+#endif
     bool m_enable_hdr = false;
     UpscalingMode m_upscaling_mode = UPSCALING_OFF;
     bool m_enable_dithering = false;

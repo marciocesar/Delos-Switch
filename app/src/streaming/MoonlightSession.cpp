@@ -323,6 +323,12 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
 
     stream_resolution(&m_config.width, &m_config.height);
     m_config.fps = Settings::instance().fps();
+#if defined(__SWITCH__) && !defined(__SWITCH2__)
+    // The Switch 1/OLED panel is 60 Hz. This is display cadence, independent
+    // of the requested stream FPS (ported from LL27, item 4).
+    m_config.clientRefreshRateX100 = 6000;
+    brls::Logger::info("Client display refresh: 60 Hz, requested stream FPS: {}", m_config.fps);
+#endif
 #ifdef __SWITCH2__
     m_config.colorSpace = COLORSPACE_REC_709;
     m_config.colorRange = COLOR_RANGE_LIMITED;

@@ -386,6 +386,17 @@ SettingsTab::SettingsTab() {
     hwDecoding->setEnabled(false);
 #endif
 
+    videoPacing->init("settings/video_pacing"_i18n,
+        {"settings/prefer_low_latency"_i18n, "settings/prefer_smooth_video"_i18n},
+        Settings::instance().low_latency_video() ? 0 : 1,
+        [](int selected)
+        {
+            Settings::instance().set_low_latency_video(selected == 0);
+        });
+#if !defined(__SWITCH__) || defined(__SWITCH2__)
+    videoPacing->removeFromSuperView(true);
+#endif
+
     const float mbpsMaxLimit = Settings::max_bitrate();
     const float limitOffset = 500;
     const float limit = mbpsMaxLimit - limitOffset;

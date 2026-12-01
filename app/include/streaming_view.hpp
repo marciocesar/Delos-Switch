@@ -63,6 +63,7 @@ class StreamingView : public brls::Box {
     void onWindowFocusChanged(bool focused);
 
     std::string buildStatsText();
+    void buildStatsDropped(uint32_t& out) const;
     std::string statsText;
     std::chrono::steady_clock::time_point statsTextTime{};
     float statsBounds[4] = {0, 0, 0, 0};

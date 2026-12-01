@@ -454,8 +454,20 @@ void StreamingView::updateBitrateAdapter() {
     session->restart();
 }
 
+void StreamingView::buildStatsDropped(uint32_t& out) const {
+    const uint32_t current = session->session_stats()->video_decode_stats.network_dropped_frames;
+    const uint32_t baseline = session->session_stats()->dropped_frames_baseline;
+    // Saturating subtraction: if the decoder was re-created mid-connection the
+    // cumulative counter can drop below the baseline, and a raw subtraction
+    // would wrap around (observed 4,294,954,603 = 2^32 - 21).
+    out = current >= baseline ? current - baseline : 0;
+}
+
 std::string StreamingView::buildStatsText() {
     auto stats = session->session_stats();
+
+    uint32_t droppedThisConnection = 0;
+    buildStatsDropped(droppedThisConnection);
 
     auto statistics = fmt::format(
                 "Estimated host PC frame rate: {:.{}f} FPS\n"
@@ -472,7 +484,7 @@ std::string StreamingView::buildStatsText() {
                               "Average decode time: {:.{}f} | {:.{}f} ms\n"
                               "Average decoder delay: {:.{}f} | {:.{}f} ms\n"
                               "Average rendering time: {:.{}f} ms\n",
-                              stats->video_decode_stats.network_dropped_frames - stats->dropped_frames_baseline,
+                              droppedThisConnection,
                               stats->video_decode_stats.current_receive_time, 2,
                               stats->video_decode_stats.session_receive_time, 2,
                               stats->video_decode_stats.current_decoding_time, 2,

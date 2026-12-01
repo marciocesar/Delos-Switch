@@ -55,3 +55,7 @@ int gs_applist(PSERVER_DATA server, PAPP_LIST* app_list);
 int gs_unpair(PSERVER_DATA server);
 int gs_pair(PSERVER_DATA server, char* pin);
 int gs_quit_app(PSERVER_DATA server);
+// Changes the encoder bitrate of the running stream without reconnecting.
+// Only hosts that implement GET /bitrate (Vibepollo) accept it; others answer
+// with an error status. The host's status message is left in gs_error().
+int gs_set_bitrate(PSERVER_DATA server, int bitrate_kbps);

@@ -144,6 +144,8 @@
         "keyboard_type": "Keyboard type",
         "select_language": "言語を選択",
         "keys": "/ and / キー",
+        "live_bitrate": "ビットレート（このセッション）",
+        "live_bitrate_unsupported": "このホストは配信中にビットレートを変更できません（Vibepollo が必要）",
         "keys_mapping": "Game keys mapping",
         "keys_mapping_create_new": "+ Create new layout",
         "keys_mapping_default": "Xbox (Default)",

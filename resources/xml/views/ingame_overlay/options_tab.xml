@@ -55,6 +55,17 @@
                 height="84"/>
 
             <brls:Header
+                id="live_bitrate_header"
+                paddingTop="60"
+                title="@i18n/streaming/live_bitrate"
+                subtitle=""/>
+
+            <brls:Slider
+                id="live_bitrate_slider"
+                width="auto"
+                height="84"/>
+
+            <brls:Header
                 id="rumble_slider_header"
                 title="@i18n/settings/rumble_force"
                 subtitle=""

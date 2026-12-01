@@ -33,6 +33,13 @@ class MoonlightSession {
 
     void restart();
 
+    // Changes the encoder bitrate of the running stream without reconnecting.
+    // Needs a host with GET /bitrate (Vibepollo); `done` runs on the main
+    // thread with the host's message when it refuses. The chosen bitrate only
+    // lasts for this connection and is not saved in the settings.
+    void set_live_bitrate(int bitrate_kbps,
+                          std::function<void(bool ok, const std::string& error)> done);
+
     // Applies to the Automatic bitrate from the next connection on.
     void set_bitrate_scale(float scale) { m_bitrate_scale = scale; }
 

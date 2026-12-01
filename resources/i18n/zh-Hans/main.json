@@ -144,6 +144,8 @@
         "keyboard_type": "键盘类型",
         "select_language": "选择语言",
         "keys": "手柄按键",
+        "live_bitrate": "码率（本次会话）",
+        "live_bitrate_unsupported": "此主机无法在串流中更改码率（需要 Vibepollo）",
         "keys_mapping": "游戏按键映射",
         "keys_mapping_create_new": "按+创建新布局",
         "keys_mapping_default": "Xbox（默认）",

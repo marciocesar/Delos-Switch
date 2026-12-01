@@ -144,6 +144,8 @@
         "keyboard_type": "TIpo de teclado",
         "select_language": "Seleccionar idioma",
         "keys": "Orden de los botones / y /",
+        "live_bitrate": "Bitrate (esta sesión)",
+        "live_bitrate_unsupported": "Este host no puede cambiar el bitrate durante la transmisión (requiere Vibepollo)",
         "keys_mapping": "Asignación de botones",
         "keys_mapping_create_new": "+ Crear nuevo diseño",
         "keys_mapping_default": "Xbox (Por defecto)",

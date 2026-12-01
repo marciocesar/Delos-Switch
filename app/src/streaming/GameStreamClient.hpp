@@ -97,6 +97,8 @@ class GameStreamClient : public Singleton<GameStreamClient> {
                int app_id, ServerCallback<STREAM_CONFIGURATION>& callback);
     void quit(const std::string& address, ServerCallback<bool>& callback);
     void quit(const Host& host, ServerCallback<bool>& callback);
+    // Live encoder bitrate change (Vibepollo). The stream is not reconnected.
+    void set_bitrate(const std::string& address, int bitrate_kbps, ServerCallback<bool>& callback);
 
   private:
     template <typename T, typename Worker>

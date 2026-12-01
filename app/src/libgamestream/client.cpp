@@ -582,6 +582,23 @@ exit:
     return ret;
 }
 
+int gs_set_bitrate(PSERVER_DATA server, int bitrate_kbps) {
+    char url[4096];
+    Data data;
+
+    snprintf(url, sizeof(url), "https://%s:%u/bitrate?uniqueid=%s&bitrate=%d",
+             server->serverInfo.address, server->httpsPort, unique_id.c_str(),
+             bitrate_kbps);
+    int ret = http_request(url, &data, HTTPRequestTimeoutMedium);
+    if (ret != GS_OK)
+        return ret;
+
+    // A host without the endpoint answers with an error status or a page that
+    // is not XML. Both end up as a failure; xml_status() keeps the host's
+    // status_message for the caller.
+    return xml_status(data);
+}
+
 int gs_init(PSERVER_DATA server, const std::string address) {
     std::stringstream addressStream(address);
     std::string segment;

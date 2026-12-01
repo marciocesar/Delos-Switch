@@ -144,6 +144,8 @@
         "keyboard_type": "키보드 유형",
         "select_language": "언어 선택",
         "keys": "컨트롤러 키",
+        "live_bitrate": "비트레이트(이번 세션)",
+        "live_bitrate_unsupported": "이 호스트는 스트림 중 비트레이트를 변경할 수 없습니다(Vibepollo 필요)",
         "keys_mapping": "게임 키 매핑",
         "keys_mapping_create_new": "+ 새로운 레이아웃 생성",
         "keys_mapping_default": "Xbox (기본)",

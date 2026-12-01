@@ -144,6 +144,8 @@
         "keyboard_type": "Keyboard type",
         "select_language": "Sprache auswählen",
         "keys": "/ und / Tasten",
+        "live_bitrate": "Bitrate (diese Sitzung)",
+        "live_bitrate_unsupported": "Dieser Host kann die Bitrate während des Streams nicht ändern (Vibepollo erforderlich)",
         "keys_mapping": "Tastenlayout",
         "keys_mapping_create_new": "+ Neues Layout erstellen",
         "keys_mapping_default": "Xbox (Standard)",

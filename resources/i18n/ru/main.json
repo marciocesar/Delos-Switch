@@ -144,6 +144,8 @@
         "keyboard_type": "Тип клавиатуры",
         "select_language": "Выберите язык",
         "keys": "Кнопки управления",
+        "live_bitrate": "Битрейт (эта сессия)",
+        "live_bitrate_unsupported": "Этот хост не умеет менять битрейт во время стрима (нужен Vibepollo)",
         "keys_mapping": "Схема кнопок в игре",
         "keys_mapping_create_new": "+ Создать новую схему",
         "keys_mapping_default": "Xbox (По умолчанию)",

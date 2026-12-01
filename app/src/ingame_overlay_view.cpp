@@ -171,6 +171,8 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
         });
     volumeSlider->setProgress(progress);
 
+    setupLiveBitrate();
+
     float rumbleForceProgress = Settings::instance().get_rumble_force();
     rumbleForceSlider->getProgressEvent()->subscribe([this](float value) {
         std::stringstream stream;
@@ -337,6 +339,90 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
 }
 
 OptionsTab::~OptionsTab() { Settings::instance().save(); }
+
+// MARK: - Live bitrate
+namespace {
+constexpr int LIVE_BITRATE_MIN_KBPS = 5000;
+constexpr int LIVE_BITRATE_STEP_KBPS = 500;
+constexpr int LIVE_BITRATE_DEBOUNCE_MS = 700;
+
+int liveBitrateFromProgress(float progress) {
+    const int maxKbps = Settings::max_bitrate();
+    const float raw =
+        LIVE_BITRATE_MIN_KBPS + std::clamp(progress, 0.0f, 1.0f) * (maxKbps - LIVE_BITRATE_MIN_KBPS);
+    const int stepped =
+        static_cast<int>(std::lround(raw / LIVE_BITRATE_STEP_KBPS)) * LIVE_BITRATE_STEP_KBPS;
+    return std::clamp(stepped, LIVE_BITRATE_MIN_KBPS, maxKbps);
+}
+
+float liveBitrateToProgress(int kbps) {
+    const int maxKbps = Settings::max_bitrate();
+    return std::clamp((float)(kbps - LIVE_BITRATE_MIN_KBPS) / (float)(maxKbps - LIVE_BITRATE_MIN_KBPS), 0.0f, 1.0f);
+}
+
+std::string liveBitrateLabel(int kbps) {
+    std::stringstream stream;
+    stream << std::fixed << std::setprecision(1) << (kbps / 1000.0) << " Mbps";
+    return stream.str();
+}
+} // namespace
+
+void OptionsTab::setupLiveBitrate() {
+    auto* session = MoonlightSession::activeSession();
+    if (!session) {
+        liveBitrateHeader->setVisibility(brls::Visibility::GONE);
+        liveBitrateSlider->setVisibility(brls::Visibility::GONE);
+        return;
+    }
+
+    liveBitrateKbps = session->bitrate();
+    liveBitrateHeader->setSubtitle(liveBitrateLabel(liveBitrateKbps));
+    // Set the position before subscribing so opening the overlay never sends.
+    liveBitrateSlider->setProgress(liveBitrateToProgress(liveBitrateKbps));
+
+    liveBitrateSlider->getProgressEvent()->subscribe([this](float progress) {
+        if (liveBitrateSyncing)
+            return;
+
+        const int kbps = liveBitrateFromProgress(progress);
+        liveBitrateHeader->setSubtitle(liveBitrateLabel(kbps));
+
+        // The slider fires on every step; send only once it stops moving.
+        if (liveBitrateTask != (size_t)-1)
+            cancelDelay(liveBitrateTask);
+
+        ASYNC_RETAIN
+        liveBitrateTask = delay(LIVE_BITRATE_DEBOUNCE_MS, [ASYNC_TOKEN, kbps]() {
+            ASYNC_RELEASE
+            liveBitrateTask = -1;
+
+            auto* session = MoonlightSession::activeSession();
+            if (!session || kbps == liveBitrateKbps)
+                return;
+
+            ASYNC_RETAIN
+            session->set_live_bitrate(kbps, [ASYNC_TOKEN, kbps](bool ok, const std::string& error) {
+                ASYNC_RELEASE
+                if (ok) {
+                    liveBitrateKbps = kbps;
+                    return;
+                }
+
+                // Refused: go back to the bitrate that is actually running.
+                liveBitrateSyncing = true;
+                liveBitrateSlider->setProgress(liveBitrateToProgress(liveBitrateKbps));
+                liveBitrateSyncing = false;
+                liveBitrateHeader->setSubtitle(liveBitrateLabel(liveBitrateKbps));
+
+                // Hosts without the endpoint answer "not found"; Vibepollo
+                // answers with its own reason (no session, over the ceiling).
+                const bool unsupported =
+                    error.empty() || error.find("not be found") != std::string::npos;
+                Application::notify(unsupported ? "streaming/live_bitrate_unsupported"_i18n : error);
+            });
+        });
+    });
+}
 
 std::string
 OptionsTab::getTextFromButtons(std::vector<ControllerButton> buttons) {

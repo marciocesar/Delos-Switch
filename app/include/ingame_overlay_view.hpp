@@ -60,6 +60,13 @@ class OptionsTab : public brls::Box {
     BRLS_BIND(brls::SelectorCell, guideBySystemButton, "guide_by_system_button");
     BRLS_BIND(brls::Header, volumeHeader, "volume_header");
     BRLS_BIND(brls::Slider, volumeSlider, "volume_slider");
+    BRLS_BIND(brls::Header, liveBitrateHeader, "live_bitrate_header");
+    BRLS_BIND(brls::Slider, liveBitrateSlider, "live_bitrate_slider");
+    // Last bitrate the host accepted, and the pending debounce task.
+    int liveBitrateKbps = 0;
+    size_t liveBitrateTask = -1;
+    bool liveBitrateSyncing = false;
+    void setupLiveBitrate();
     BRLS_BIND(brls::Header, rumbleForceHeader, "rumble_slider_header");
     BRLS_BIND(brls::Slider, rumbleForceSlider, "rumble_slider");
     BRLS_BIND(brls::BooleanCell, swapStickToDpad, "swap_stick_to_dpad");

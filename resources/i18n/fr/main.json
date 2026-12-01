@@ -144,6 +144,8 @@
         "keyboard_type": "Type de clavier",
         "select_language": "Choisir la langue",
         "keys": "Touches de la manette",
+        "live_bitrate": "Débit (cette session)",
+        "live_bitrate_unsupported": "Cet hôte ne peut pas changer le débit pendant le stream (Vibepollo requis)",
         "keys_mapping": "Configuration des boutons",
         "keys_mapping_create_new": "+ Créer une nouvelle configuration",
         "keys_mapping_default": "Xbox (défaut)",

@@ -784,3 +784,22 @@ void GameStreamClient::quit(const Host& host,
                             ServerCallback<bool>& callback) {
     quit(active_address(host), callback);
 }
+
+void GameStreamClient::set_bitrate(const std::string& address, int bitrate_kbps,
+                                   ServerCallback<bool>& callback) {
+    with_cached_server_data<bool>(
+        address, "Firstly call connect() & pair()...", callback,
+        [this, bitrate_kbps](const std::string& cachedAddress, ServerCallback<bool>& callback) {
+            auto server_data = m_server_data[cachedAddress];
+
+            int status = gs_set_bitrate((PSERVER_DATA)&server_data, bitrate_kbps);
+
+            brls::sync([callback, status] {
+                if (status == GS_OK) {
+                    callback(GSResult<bool>::success(true));
+                } else {
+                    callback(GSResult<bool>::failure(gs_error()));
+                }
+            });
+        });
+}

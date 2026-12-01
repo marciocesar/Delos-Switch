@@ -144,6 +144,8 @@
         "keyboard_type": "鍵盤類型",
         "select_language": "選擇語言",
         "keys": "手把按鍵",
+        "live_bitrate": "位元率（本次連線）",
+        "live_bitrate_unsupported": "此主機無法在串流中變更位元率（需要 Vibepollo）",
         "keys_mapping": "遊戲按鍵映射",
         "keys_mapping_create_new": "按+建立新佈局",
         "keys_mapping_default": "Xbox（預設）",

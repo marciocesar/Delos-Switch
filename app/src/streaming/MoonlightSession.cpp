@@ -449,6 +449,29 @@ void MoonlightSession::stop(int terminate_app) {
     LiStopConnection();
 }
 
+void MoonlightSession::set_live_bitrate(
+    int bitrate_kbps, std::function<void(bool ok, const std::string& error)> done) {
+    GameStreamClient::instance().set_bitrate(
+        m_address, bitrate_kbps,
+        [this, bitrate_kbps, done](GSResult<bool> result) {
+            // The stream may have ended while the request was in flight.
+            const bool alive = activeSession() == this && !m_stop_requested &&
+                               !m_is_terminated;
+            if (result.isSuccess() && alive) {
+                // The adaptive bitrate reads this when it judges the floor.
+                m_config.bitrate = bitrate_kbps;
+                brls::Logger::info("MoonlightSession: live bitrate set to {} kbps",
+                                   bitrate_kbps);
+            } else if (!result.isSuccess()) {
+                brls::Logger::warning(
+                    "MoonlightSession: live bitrate {} kbps refused: {}",
+                    bitrate_kbps, result.error());
+            }
+            if (done)
+                done(result.isSuccess(), result.error());
+        });
+}
+
 void MoonlightSession::restart() {
     // Queued from the decoder thread with brls::sync; the user may have
     // stopped the stream before it ran. Don't bring it back.

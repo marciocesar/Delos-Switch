@@ -105,6 +105,11 @@ void MoonlightInputManager::resetControllerState() {
         for (auto& rate : rates)
             rate = 0;
     resetControllers = true;
+    // The vibration was cleared in hardware when the stream ended; forget the
+    // last wave sent so the first rumble of the new stream always goes out.
+    std::lock_guard<std::mutex> lock(rumbleMutex);
+    for (auto& last : rumbleLastSent)
+        last = RumbleValues{};
 }
 
 void MoonlightInputManager::setMotionEventState(uint16_t controller,
@@ -210,6 +215,49 @@ void MoonlightInputManager::sendMouseScroll(brls::Point scroll)
 #else
     constexpr int quantum = 1;
 #endif
+    (void)quantum;
+
+    // The accumulated remainder is drained by flushDesktopInput() once per
+    // frame, so this handler only accumulates and never sends (akira input
+    // model: one scroll packet per frame instead of one per scroll event).
+    if (now - lastScrollLog >= std::chrono::seconds(1))
+    {
+        brls::Logger::info("MOUSE_SCROLL: sensitivity={:.2f} quantum={} events={} wheelX={:.4f} wheelY={:.4f} "
+                           "queuedX={} queuedY={} pendingX={:.4f} pendingY={:.4f}",
+            sensitivity, quantum, scrollLogEvents, scrollLogInput.x, scrollLogInput.y, scrollLogSentX, scrollLogSentY,
+            desktopScrollRemainder.x, desktopScrollRemainder.y);
+        scrollLogInput = { };
+        scrollLogSentX = scrollLogSentY = 0;
+        scrollLogEvents                 = 0;
+        lastScrollLog                   = now;
+    }
+}
+
+void MoonlightInputManager::flushDesktopInput() {
+    // One combined mouse-move packet per frame. Anything beyond the packet
+    // range stays in the remainder for the next frame, so a fast pan or a
+    // burst of stick events never loses movement.
+    short deltaX = static_cast<short>(std::clamp(
+        std::trunc(desktopMouseRemainder.x),
+        (float)std::numeric_limits<short>::min(),
+        (float)std::numeric_limits<short>::max()));
+    short deltaY = static_cast<short>(std::clamp(
+        std::trunc(desktopMouseRemainder.y),
+        (float)std::numeric_limits<short>::min(),
+        (float)std::numeric_limits<short>::max()));
+
+    if (deltaX != 0 || deltaY != 0) {
+        desktopMouseRemainder.x -= deltaX;
+        desktopMouseRemainder.y -= deltaY;
+        LiSendMouseMoveEvent(deltaX, deltaY);
+    }
+
+    // One scroll packet per frame, quantized like the desktop path.
+#ifdef __SWITCH2__
+    constexpr int quantum = 120;
+#else
+    constexpr int quantum = 1;
+#endif
     constexpr float minimum = (std::numeric_limits<short>::min() / quantum) * quantum;
     constexpr float maximum = (std::numeric_limits<short>::max() / quantum) * quantum;
     const int horizontal
@@ -236,34 +284,20 @@ void MoonlightInputManager::sendMouseScroll(brls::Point scroll)
         else
             scrollLogSentY += vertical;
     }
-    if (now - lastScrollLog >= std::chrono::seconds(1))
-    {
-        brls::Logger::info("MOUSE_SCROLL: sensitivity={:.2f} quantum={} events={} wheelX={:.4f} wheelY={:.4f} "
-                           "queuedX={} queuedY={} pendingX={:.4f} pendingY={:.4f}",
-            sensitivity, quantum, scrollLogEvents, scrollLogInput.x, scrollLogInput.y, scrollLogSentX, scrollLogSentY,
-            desktopScrollRemainder.x, desktopScrollRemainder.y);
-        scrollLogInput = { };
-        scrollLogSentX = scrollLogSentY = 0;
-        scrollLogEvents                 = 0;
-        lastScrollLog                   = now;
-    }
+
+    flushRumble();
 }
 
 void MoonlightInputManager::sendRelativeMouseMove(brls::Point offset) {
+    // Accumulate only; the send happens in flushDesktopInput() (one combined
+    // packet per frame, called from handleInput()).
     desktopMouseRemainder.x += offset.x;
     desktopMouseRemainder.y += offset.y;
+}
 
-    short deltaX = static_cast<short>(std::trunc(desktopMouseRemainder.x));
-    short deltaY = static_cast<short>(std::trunc(desktopMouseRemainder.y));
-
-    if (deltaX == 0 && deltaY == 0) {
-        return;
-    }
-
-    desktopMouseRemainder.x -= deltaX;
-    desktopMouseRemainder.y -= deltaY;
-
-    LiSendMouseMoveEvent(deltaX, deltaY);
+void MoonlightInputManager::queueMouseDelta(float x, float y) {
+    desktopMouseRemainder.x += x;
+    desktopMouseRemainder.y += y;
 }
 
 void MoonlightInputManager::reloadButtonMappingLayout() {
@@ -295,13 +329,12 @@ void MoonlightInputManager::handleRumble(unsigned short controller,
 
     float rumbleMultiplier = Settings::instance().get_rumble_force();
 
-    rumbleCache[controller].lowFreqMotor = lowFreqMotor * rumbleMultiplier;
-    rumbleCache[controller].highFreqMotor = highFreqMotor * rumbleMultiplier;
-
-    brls::Application::getPlatform()->getInputManager()->sendRumble(
-        controller, 
-        rumbleCache[controller].lowFreqMotor,
-        rumbleCache[controller].highFreqMotor);
+    {
+        std::lock_guard<std::mutex> lock(rumbleMutex);
+        rumbleCache[controller].lowFreqMotor = lowFreqMotor * rumbleMultiplier;
+        rumbleCache[controller].highFreqMotor = highFreqMotor * rumbleMultiplier;
+        rumbleDirty[controller] = true;
+    }
 }
 
 void MoonlightInputManager::handleRumbleTriggers(uint16_t controllerNumber, 
@@ -316,15 +349,41 @@ void MoonlightInputManager::handleRumbleTriggers(uint16_t controllerNumber,
 
     float rumbleMultiplier = Settings::instance().get_rumble_force();
 
-    rumbleCache[controllerNumber].leftTriggerMotor = leftTriggerMotor * rumbleMultiplier;
-    rumbleCache[controllerNumber].rightTriggerMotor = rightTriggerMotor * rumbleMultiplier;
+    {
+        std::lock_guard<std::mutex> lock(rumbleMutex);
+        rumbleCache[controllerNumber].leftTriggerMotor = leftTriggerMotor * rumbleMultiplier;
+        rumbleCache[controllerNumber].rightTriggerMotor = rightTriggerMotor * rumbleMultiplier;
+        rumbleDirty[controllerNumber] = true;
+    }
+}
 
-    brls::Application::getPlatform()->getInputManager()->sendRumble(
-        controllerNumber, 
-        rumbleCache[controllerNumber].lowFreqMotor,
-        rumbleCache[controllerNumber].highFreqMotor,
-        rumbleCache[controllerNumber].leftTriggerMotor,
-        rumbleCache[controllerNumber].rightTriggerMotor);
+void MoonlightInputManager::flushRumble() {
+    for (unsigned short i = 0; i < GAMEPADS_MAX; i++) {
+        bool send = false;
+        RumbleValues wave;
+        {
+            std::lock_guard<std::mutex> lock(rumbleMutex);
+            if (!rumbleDirty[i])
+                continue;
+            wave = rumbleCache[i];
+            rumbleDirty[i] = false;
+
+            const RumbleValues& last = rumbleLastSent[i];
+            if (wave.lowFreqMotor != last.lowFreqMotor ||
+                wave.highFreqMotor != last.highFreqMotor ||
+                wave.leftTriggerMotor != last.leftTriggerMotor ||
+                wave.rightTriggerMotor != last.rightTriggerMotor) {
+                rumbleLastSent[i] = wave;
+                send = true;
+            }
+        }
+
+        if (send) {
+            brls::Application::getPlatform()->getInputManager()->sendRumble(
+                i, wave.lowFreqMotor, wave.highFreqMotor,
+                wave.leftTriggerMotor, wave.rightTriggerMotor);
+        }
+    }
 }
 
 void MoonlightInputManager::dropInput() {
@@ -561,6 +620,11 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
 
     handleControllers(specialKey);
 
+    // Drain the coalesced desktop input (mouse move + scroll) once per frame,
+    // before any early return below, so the pending remainder can never grow
+    // unbounded while an on-screen keyboard is presented.
+    flushDesktopInput();
+
     float stickScrolling = 0;
     if (specialKey) {
         stickScrolling =
@@ -642,8 +706,8 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
             float multiplier =
                     Settings::instance().get_mouse_speed_multiplier() / 100.f * 1.5f +
                     0.5f;
-            LiSendMouseMoveEvent(-panStatus->delta.x * multiplier,
-                                 -panStatus->delta.y * multiplier);
+            queueMouseDelta(-panStatus->delta.x * multiplier,
+                             -panStatus->delta.y * multiplier);
             panStatus.reset();
         }
     } else {

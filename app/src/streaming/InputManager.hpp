@@ -12,6 +12,7 @@
 #include <borealis.hpp>
 #include <atomic>
 #include <chrono>
+#include <mutex>
 #include <optional>
 
 // Moonlight ready gamepad
@@ -62,6 +63,15 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     void updateTouchScreenPanDelta(brls::PanGestureStatus panStatus);
     void reloadButtonMappingLayout();
     void setInputEnabled(bool enabled) { inputEnabled = enabled; }
+    // Coalesced mouse movement (akira input model): producers call
+    // queueMouseDelta() at input-event rate, one combined packet is sent per
+    // frame. All producers and the flush run on the main thread.
+    void queueMouseDelta(float x, float y);
+    // Sends at most one combined mouse-move packet and one scroll packet per
+    // frame, from the pending remainders. Called from handleInput() and from
+    // StreamingInputOverlay::draw() (the overlay runs as its own activity,
+    // so handleInput is not called while it is open).
+    void flushDesktopInput();
     static void leftMouseClick();
     static void rightMouseClick();
 
@@ -73,6 +83,12 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     };
 
     RumbleValues rumbleCache[GAMEPADS_MAX];
+    // Rumble staging (akira 407daf8): moonlight-common-c callbacks only mark
+    // the cache dirty under rumbleMutex; the flush sends at most one wave per
+    // frame and skips waves identical to the last one sent.
+    std::mutex rumbleMutex;
+    bool rumbleDirty[GAMEPADS_MAX] = {};
+    RumbleValues rumbleLastSent[GAMEPADS_MAX] = {};
     std::atomic<uint16_t> motionRates[GAMEPADS_MAX][2] = {};
     std::chrono::steady_clock::time_point nextMotion[GAMEPADS_MAX][2] = {};
     GamepadState lastGamepadStates[GAMEPADS_MAX];
@@ -101,6 +117,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     void sendRelativeMouseMove(brls::Point offset);
     void handleDesktopMouseScroll(brls::Point scroll);
     bool motionDue(int controller, uint8_t motionType);
+    void flushRumble();
 
     GamepadState getControllerState(int controllerNum, bool specialKey);
     void handleControllers(bool specialKey);

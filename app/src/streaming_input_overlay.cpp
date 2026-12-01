@@ -98,7 +98,9 @@ void StreamingInputOverlay::draw(NVGcontext* vg, float x, float y, float width,
                 Settings::instance().get_mouse_speed_multiplier() / 100.f *
                     1.5f +
                 0.5f;
-            LiSendMouseMoveEvent(x * multiplier, y * multiplier);
+            // Coalesced: one combined packet per frame (akira input model),
+            // flushed by MoonlightInputManager::handleInput().
+            MoonlightInputManager::instance().queueMouseDelta(x * multiplier, y * multiplier);
         }
 
         static bool old_l_pressed;
@@ -149,6 +151,10 @@ void StreamingInputOverlay::draw(NVGcontext* vg, float x, float y, float width,
             brls::Logger::info("Scroll sended: {}", scroll_y);
             MoonlightInputManager::instance().sendMouseScroll({0, scroll_y > 0 ? 1.0f : -1.0f});
         }
+
+        // This overlay runs as its own activity, so handleInput() is not
+        // called while it is open: flush the coalesced desktop input here.
+        MoonlightInputManager::instance().flushDesktopInput();
     }
 }
 

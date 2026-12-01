@@ -33,6 +33,7 @@ public:
     [[nodiscard]] size_t getRebufferHoldStat() const;
     [[nodiscard]] size_t getOverflowDropStat() const;
     [[nodiscard]] size_t getPacingSkipStat() const;
+    [[nodiscard]] size_t getSupersededStat() const;
     [[nodiscard]] size_t getScheduledHoldStat() const;
     [[nodiscard]] size_t getMaxPushBurstStat() const;
     [[nodiscard]] size_t getLocalClockPacedFrameStat() const;
@@ -50,6 +51,7 @@ private:
     void trimToPlayoutWindowLocked();
     void trimToLatestFrameLocked();
     bool latestFrameOnly = false;
+    size_t supersededStat = 0;
     size_t limit = 0;
     std::queue<AVFrame*> queue;
     std::queue<AVFrame*> freeQueue;
@@ -129,6 +131,7 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
     [[nodiscard]] size_t getFrameQueueRebufferHoldStat() const { return m_frame_queue.getRebufferHoldStat(); }
     [[nodiscard]] size_t getFrameQueueOverflowDropStat() const { return m_frame_queue.getOverflowDropStat(); }
     [[nodiscard]] size_t getFrameQueuePacingSkipStat() const { return m_frame_queue.getPacingSkipStat(); }
+    [[nodiscard]] size_t getFrameQueueSupersededStat() const { return m_frame_queue.getSupersededStat(); }
     [[nodiscard]] size_t getFrameQueueScheduledHoldStat() const { return m_frame_queue.getScheduledHoldStat(); }
     [[nodiscard]] size_t getFrameQueueMaxPushBurstStat() const { return m_frame_queue.getMaxPushBurstStat(); }
     [[nodiscard]] size_t getFrameQueueLocalClockPacedFrameStat() const { return m_frame_queue.getLocalClockPacedFrameStat(); }

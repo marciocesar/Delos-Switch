@@ -354,6 +354,11 @@ size_t AVFrameQueue::getPacingSkipStat() const {
     return pacingSkipStat;
 }
 
+size_t AVFrameQueue::getSupersededStat() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return supersededStat;
+}
+
 size_t AVFrameQueue::getScheduledHoldStat() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return scheduledHoldStat;
@@ -489,12 +494,13 @@ void AVFrameQueue::trimToLatestFrameLocked() {
     // Only decoded output is discarded. Compressed reference frames still
     // pass through the decoder, and the currently displayed frame stays alive
     // (it is bufferFrame, not in this queue). Ported from LL27, item 1.
+    // These are intentional supersessions of the low-latency mode: they feed
+    // their own counter so the drop/skip stats keep meaning real loss.
     while (queue.size() > 1) {
         AVFrame* frame = queue.front();
         queue.pop();
         recycleFrame(freeQueue, frame);
-        framesDroppedStat++;
-        pacingSkipStat++;
+        supersededStat++;
     }
 }
 
@@ -517,6 +523,7 @@ void AVFrameQueue::cleanup() {
     rebufferHoldStat = 0;
     overflowDropStat = 0;
     pacingSkipStat = 0;
+    supersededStat = 0;
     scheduledHoldStat = 0;
     pushesSincePop = 0;
     maxPushBurstStat = 0;

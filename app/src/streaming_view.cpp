@@ -498,7 +498,8 @@ std::string StreamingView::buildStatsText() {
             /*stats->video_render_stats.rendered_frames*/);
     }
 
-    statistics += fmt::format("Frames queue underflows | skipped: {} | {}\n"
+    statistics += fmt::format("Superseded by low-latency mode: {}\n"
+                              "Frames queue underflows | skipped: {} | {}\n"
                               "Queue empty | startup holds: {} | {}\n"
                               "Queue overflow | paced skips: {} | {}\n"
                               "Scheduled frame holds: {}\n"
@@ -506,6 +507,7 @@ std::string StreamingView::buildStatsText() {
                               "Playout resyncs | estimated source: {} | {:.2f} FPS\n"
                               "Max pushes between draws: {}\n"
                               "Frames queue depth | target | capacity: {} | {} | {}",
+                              AVFrameHolder::instance().getFrameQueueSupersededStat(),
                               AVFrameHolder::instance().getFakeFrameStat(),
                               AVFrameHolder::instance().getFrameDropStat(),
                               AVFrameHolder::instance().getFrameQueueEmptyStat(),

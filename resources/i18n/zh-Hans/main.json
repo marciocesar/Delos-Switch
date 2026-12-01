@@ -115,6 +115,8 @@
     "settings": {
         "audio_backend": "音频驱动",
         "av1": "AV1 (实验性)",
+        "bitrate_adaptive": "连接不佳时降低",
+        "bitrate_auto": "自动",
         "buttons": {
             "chat": "聊天（C）",
             "home": "Home",
@@ -178,6 +180,10 @@
         "system_button_duplication_error": "系统按键被占用",
         "touchscreen_mouse_mode": "触摸屏模式",
         "use_hw_decoding": "启用硬件加速",
+        "video_pacing": "视频节奏",
+        "prefer_low_latency": "偏好低延迟（最新帧）",
+        "prefer_smooth_video": "偏好流畅视频（带缓冲）",
+        "one_slice_per_frame": "每帧单切片（硬件解码）",
         "use_system_button": "使用系统按键",
         "usops": "使用串流优化设置",
         "video_bitrate": "视频码率",
@@ -186,6 +192,8 @@
         "zero_threads": "0（不使用线程）"
     },
     "streaming": {
+        "bitrate_lowered": "连接不佳，正在降低码率",
+        "bitrate_restored": "连接已稳定，正在恢复码率",
         "connection": "连接选项",
         "debug_info": "调试信息",
         "disconnect": "断开连接",

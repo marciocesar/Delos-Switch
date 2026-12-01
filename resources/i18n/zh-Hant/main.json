@@ -115,6 +115,8 @@
     "settings": {
         "audio_backend": "音頻驅動",
         "av1": "AV1 (實驗性)",
+        "bitrate_adaptive": "連線不佳時降低",
+        "bitrate_auto": "自動",
         "buttons": {
             "chat": "聊天（C）",
             "home": "Home",
@@ -178,6 +180,10 @@
         "system_button_duplication_error": "Another action already use this system button.",
         "touchscreen_mouse_mode": "觸摸屏模式",
         "use_hw_decoding": "啟用硬體加速",
+        "video_pacing": "視訊節奏",
+        "prefer_low_latency": "偏好低延遲（最新畫面）",
+        "prefer_smooth_video": "偏好流暢視訊（有緩衝）",
+        "one_slice_per_frame": "每幀單切片（硬體解碼）",
         "use_system_button": "Use system button",
         "usops": "使用串流最佳化設定",
         "video_bitrate": "影片位元率",
@@ -186,6 +192,8 @@
         "zero_threads": "0（不使用執行緒）"
     },
     "streaming": {
+        "bitrate_lowered": "連線不佳，正在降低位元率",
+        "bitrate_restored": "連線已穩定，正在恢復位元率",
         "connection": "連接選項",
         "debug_info": "除錯訊息",
         "disconnect": "斷開連接",

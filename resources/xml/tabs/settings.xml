@@ -43,11 +43,23 @@
             <brls:BooleanCell
                 id="use_hw_decoding"/>
 
+            <brls:SelectorCell
+                id="video_pacing"/>
+
+            <brls:BooleanCell
+                id="one_slice_per_frame"/>
+
             <brls:Header
                 id="header"
                 title="@i18n/settings/video_bitrate"
                 subtitle="10.0 Mbps"
                 paddingTop="60"/>
+
+            <brls:BooleanCell
+                id="bitrate_auto"/>
+
+            <brls:BooleanCell
+                id="bitrate_adaptive"/>
                 
             <brls:Slider
                 id="slider"

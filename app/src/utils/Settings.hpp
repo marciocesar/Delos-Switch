@@ -140,6 +140,26 @@ class Settings : public Singleton<Settings> {
     [[nodiscard]] int bitrate() const { return m_bitrate; }
     void set_bitrate(int bitrate) { m_bitrate = bitrate; }
 
+    [[nodiscard]] bool bitrate_auto() const { return m_bitrate_auto; }
+    void set_bitrate_auto(bool bitrate_auto) { m_bitrate_auto = bitrate_auto; }
+
+    [[nodiscard]] bool bitrate_adaptive() const { return m_bitrate_adaptive; }
+    void set_bitrate_adaptive(bool bitrate_adaptive) { m_bitrate_adaptive = bitrate_adaptive; }
+
+    // Ported from LL27, item 1: present the newest decoded frame instead of
+    // keeping a jitter reserve. Switch 1 defaults to low latency.
+    [[nodiscard]] bool low_latency_video() const { return m_low_latency_video; }
+    void set_low_latency_video(bool enabled) { m_low_latency_video = enabled; }
+
+    // Ported from LL27, item 5: ask the host for a single slice per frame on
+    // the Switch 1 NVTEGRA path. Helps hardware decode, but single-slice
+    // encoding can cost more on the host, so it can be turned off.
+    [[nodiscard]] bool one_slice_per_frame() const { return m_one_slice_per_frame; }
+    void set_one_slice_per_frame(bool enabled) { m_one_slice_per_frame = enabled; }
+
+    static int max_bitrate();
+    static int default_bitrate(int width, int height, int fps);
+
     [[nodiscard]] bool request_hdr() const { 
 #ifdef SUPPORT_HDR
         return m_enable_hdr; 
@@ -357,6 +377,15 @@ class Settings : public Singleton<Settings> {
     AudioBackend m_audio_backend = SDL;
 #endif
     int m_bitrate = 10000;
+    bool m_bitrate_auto = true;
+    bool m_bitrate_adaptive = false;
+#if defined(__SWITCH__) && !defined(__SWITCH2__)
+    bool m_low_latency_video = true;
+    bool m_one_slice_per_frame = true;
+#else
+    bool m_low_latency_video = false;
+    bool m_one_slice_per_frame = false;
+#endif
     bool m_enable_hdr = false;
     UpscalingMode m_upscaling_mode = UPSCALING_OFF;
     bool m_enable_dithering = false;

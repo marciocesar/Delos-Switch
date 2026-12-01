@@ -115,6 +115,8 @@
     "settings": {
         "audio_backend": "Audio driver",
         "av1": "AV1 (実験的)",
+        "bitrate_adaptive": "接続不良時に下げる",
+        "bitrate_auto": "自動",
         "buttons": {
             "chat": "チャット（C）",
             "home": "Home",
@@ -178,6 +180,10 @@
         "system_button_duplication_error": "Another action already use this system button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
         "use_hw_decoding": "Enable hardware acceleration",
+        "video_pacing": "ビデオペーシング",
+        "prefer_low_latency": "低遅延を優先（最新フレーム）",
+        "prefer_smooth_video": "滑らかな映像を優先（バッファあり）",
+        "one_slice_per_frame": "1フレーム1スライス（ハードウェアデコード）",
         "use_system_button": "Use system button",
         "usops": "ストリーミングの最適な再生可能な設定を使用する",
         "video_bitrate": "ビデオビットレート",
@@ -186,6 +192,8 @@
         "zero_threads": "0 (使用しないスレッド)"
     },
     "streaming": {
+        "bitrate_lowered": "接続が不安定です。ビットレートを下げます",
+        "bitrate_restored": "接続が安定しました。ビットレートを戻します",
         "connection": "接続",
         "debug_info": "デバッグ情報",
         "disconnect": "切断する",

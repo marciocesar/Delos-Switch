@@ -892,7 +892,12 @@ int FFmpegVideoDecoder::submit_decode_unit(PDECODE_UNIT decode_unit) {
 }
 
 int FFmpegVideoDecoder::capabilities() const {
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) && !defined(__SWITCH2__)
+    // Switch 1 NVTEGRA hardware path: one slice per frame helps the hardware
+    // decoder, but single-slice encoding can cost more on the host, so the
+    // request is a setting (ported from LL27, item 5).
+    return CAPABILITY_SLICES_PER_FRAME(Settings::instance().one_slice_per_frame() ? 1 : 4);
+#elif defined(__SWITCH__)
     return CAPABILITY_SLICES_PER_FRAME(4);
 #else
     return CAPABILITY_SLICES_PER_FRAME(4) | CAPABILITY_DIRECT_SUBMIT;

@@ -1,5 +1,6 @@
 #include "MoonlightSession.hpp"
 #include "AVFrameHolder.hpp"
+#include "BitrateAdapter.hpp"
 #include "GameStreamClient.hpp"
 #include "InputManager.hpp"
 #include "Settings.hpp"
@@ -104,6 +105,12 @@ void MoonlightSession::connection_started() {
     MoonlightInputManager::instance().resetControllerState();
     m_active_session->m_stop_requested = false;
     m_active_session->m_is_active = true;
+    // Save a baseline so the overlay always shows dropped frames for this
+    // connection only, even after a restart (avoids size_t underflow).
+    m_active_session->m_session_stats.dropped_frames_baseline =
+        m_active_session->m_session_stats.video_decode_stats.network_dropped_frames;
+    // Force an immediate stats refresh on the new connection.
+    m_active_session->m_last_stats_update_ms = 0;
 }
 
 void MoonlightSession::connection_terminated(int error_code) {
@@ -186,6 +193,12 @@ void MoonlightSession::connection_set_hdr_mode(bool use_hdr) {
     }
 }
 
+void MoonlightSession::connection_set_motion_event_state(
+    uint16_t controllerNumber, uint8_t motionType, uint16_t reportRateHz) {
+    MoonlightInputManager::instance().setMotionEventState(
+        controllerNumber, motionType, reportRateHz);
+}
+
 // MARK: Video decoder callbacks
 
 int MoonlightSession::video_decoder_setup(int video_format, int width,
@@ -220,8 +233,11 @@ void MoonlightSession::video_decoder_cleanup() {
 int MoonlightSession::video_decoder_submit_decode_unit(
     PDECODE_UNIT decode_unit) {
     if (m_active_session && m_active_session->m_video_decoder) {
-        return m_active_session->m_video_decoder->submit_decode_unit(
+        int result = m_active_session->m_video_decoder->submit_decode_unit(
             decode_unit);
+        if (result == DR_NEED_IDR)
+            m_active_session->m_idr_requests++;
+        return result;
     }
     return DR_OK;
 }
@@ -266,13 +282,7 @@ void MoonlightSession::audio_renderer_decode_and_play_sample(
 
 // MARK: MoonlightSession
 
-void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
-    m_is_sunshine = is_sunshine;
-    m_stop_requested = false;
-    m_is_terminated = false;
-
-    LiInitializeStreamConfiguration(&m_config);
-
+void MoonlightSession::stream_resolution(int* width, int* height) {
     int resolution = Settings::instance().resolution();
     int h = resolution;
     int w = h * 16 / 9;
@@ -305,9 +315,26 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
         w += 1;
     }
 
-    m_config.width = w;
-    m_config.height = h;
+    *width = w;
+    *height = h;
+}
+
+void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
+    m_is_sunshine = is_sunshine;
+    m_stop_requested = false;
+    m_is_terminated = false;
+    m_connection_status_is_poor = false;
+
+    LiInitializeStreamConfiguration(&m_config);
+
+    stream_resolution(&m_config.width, &m_config.height);
     m_config.fps = Settings::instance().fps();
+#if defined(__SWITCH__) && !defined(__SWITCH2__)
+    // The Switch 1/OLED panel is 60 Hz. This is display cadence, independent
+    // of the requested stream FPS (ported from LL27, item 4).
+    m_config.clientRefreshRateX100 = 6000;
+    brls::Logger::info("Client display refresh: 60 Hz, requested stream FPS: {}", m_config.fps);
+#endif
 #ifdef __SWITCH2__
     m_config.colorSpace = COLORSPACE_REC_709;
     m_config.colorRange = COLOR_RANGE_LIMITED;
@@ -315,8 +342,13 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     m_config.audioConfiguration = AUDIO_CONFIGURATION_STEREO;
     m_config.packetSize = 1392;
     m_config.streamingRemotely = STREAM_CFG_AUTO;
-    m_config.bitrate = Settings::instance().bitrate();
-    m_config.encryptionFlags = m_is_sunshine ? ENCFLG_ALL : ENCFLG_VIDEO;
+    m_config.bitrate = Settings::instance().bitrate_auto()
+        ? BitrateAdapter::scaled_bitrate(
+              Settings::default_bitrate(m_config.width, m_config.height, m_config.fps),
+              m_bitrate_scale)
+        : Settings::instance().bitrate();
+    // Video is still encrypted when Sunshine requires it.
+    m_config.encryptionFlags = m_is_sunshine ? ENCFLG_AUDIO : ENCFLG_VIDEO;
 
     switch (Settings::instance().video_codec()) {
     case H264:
@@ -347,6 +379,8 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     m_connection_callbacks.rumbleTriggers = connection_rumble_triggers;
     m_connection_callbacks.connectionStatusUpdate = connection_status_update;
     m_connection_callbacks.setHdrMode = connection_set_hdr_mode;
+    m_connection_callbacks.setMotionEventState =
+        connection_set_motion_event_state;
 
     LiInitializeVideoCallbacks(&m_video_callbacks);
     m_video_callbacks.setup = video_decoder_setup;

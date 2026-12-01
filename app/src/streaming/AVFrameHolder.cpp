@@ -74,6 +74,11 @@ bool AVFrameQueue::push(AVFrame* item) {
     pushesSincePop++;
     maxPushBurstStat = std::max(maxPushBurstStat, pushesSincePop);
 
+    if (latestFrameOnly) {
+        trimToLatestFrameLocked();
+        return true;
+    }
+
     if (queue.size() > limit) {
         const size_t keepFrames = targetBufferedFrames + 1;
         while (queue.size() > keepFrames) {
@@ -102,6 +107,26 @@ AVFrame* AVFrameQueue::pop(bool* consumed) {
 
     if (consumed) {
         *consumed = false;
+    }
+
+    if (latestFrameOnly) {
+        // Present the newest decoded frame at the renderer's next opportunity.
+        // Never wait for a jitter reserve or a second, estimated source clock.
+        // When there is nothing new, the currently displayed frame stays alive.
+        if (queue.empty()) {
+            if (bufferFrame) {
+                fakeFrameUsedStat++;
+                emptyQueueStat++;
+            }
+            return bufferFrame;
+        }
+        recycleFrame(freeQueue, bufferFrame);
+        bufferFrame = queue.front();
+        queue.pop();
+        if (consumed) {
+            *consumed = true;
+        }
+        return bufferFrame;
     }
 
     const auto now = std::chrono::steady_clock::now();
@@ -255,7 +280,7 @@ void AVFrameQueue::recycleWriteFrame(AVFrame*& frame) {
 }
 
 void AVFrameQueue::configure(
-    size_t queueLimit, int configuredStreamFps, bool transferOwnershipEnabled, size_t capacityLimit)
+    size_t queueLimit, int configuredStreamFps, bool transferOwnershipEnabled, size_t capacityLimit, bool useLatestFrameOnly)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     const size_t configuredDepth = std::max<size_t>(queueLimit, 1);
@@ -265,6 +290,11 @@ void AVFrameQueue::configure(
     targetBufferedFrames =
         configuredDepth > 1 ? std::min<size_t>(configuredDepth - 1, 2) : 0;
     targetBufferedFrames  = std::min(targetBufferedFrames, limit - 1);
+    latestFrameOnly = useLatestFrameOnly;
+    if (latestFrameOnly) {
+        targetBufferedFrames = 0;
+        trimToLatestFrameLocked();
+    }
     transferOwnership = transferOwnershipEnabled;
     streamFps = configuredStreamFps;
     adaptiveFrameInterval = std::chrono::nanoseconds::zero();
@@ -324,6 +354,11 @@ size_t AVFrameQueue::getPacingSkipStat() const {
     return pacingSkipStat;
 }
 
+size_t AVFrameQueue::getSupersededStat() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return supersededStat;
+}
+
 size_t AVFrameQueue::getScheduledHoldStat() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return scheduledHoldStat;
@@ -371,6 +406,11 @@ bool AVFrameQueue::pushTransferredLocked(AVFrame* item) {
     recordArrivalLocked(std::chrono::steady_clock::now());
     pushesSincePop++;
     maxPushBurstStat = std::max(maxPushBurstStat, pushesSincePop);
+
+    if (latestFrameOnly) {
+        trimToLatestFrameLocked();
+        return true;
+    }
 
     if (queue.size() > limit) {
         const size_t keepFrames = targetBufferedFrames + 1;
@@ -450,6 +490,20 @@ void AVFrameQueue::resetArrivalRateEstimatorLocked() {
     adaptiveFrameInterval = std::chrono::nanoseconds::zero();
 }
 
+void AVFrameQueue::trimToLatestFrameLocked() {
+    // Only decoded output is discarded. Compressed reference frames still
+    // pass through the decoder, and the currently displayed frame stays alive
+    // (it is bufferFrame, not in this queue). Ported from LL27, item 1.
+    // These are intentional supersessions of the low-latency mode: they feed
+    // their own counter so the drop/skip stats keep meaning real loss.
+    while (queue.size() > 1) {
+        AVFrame* frame = queue.front();
+        queue.pop();
+        recycleFrame(freeQueue, frame);
+        supersededStat++;
+    }
+}
+
 void AVFrameQueue::trimToPlayoutWindowLocked() {
     const size_t keepFrames = targetBufferedFrames + 1;
     while (queue.size() > keepFrames) {
@@ -469,6 +523,7 @@ void AVFrameQueue::cleanup() {
     rebufferHoldStat = 0;
     overflowDropStat = 0;
     pacingSkipStat = 0;
+    supersededStat = 0;
     scheduledHoldStat = 0;
     pushesSincePop = 0;
     maxPushBurstStat = 0;

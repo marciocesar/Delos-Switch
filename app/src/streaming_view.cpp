@@ -356,6 +356,7 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
 
     if (!tempInputLock && session->is_active())
         handleInput();
+    updateBitrateAdapter();
     handleOverlayCombo();
     handleMouseInputCombo();
 
@@ -415,8 +416,58 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     Box::draw(vg, x, y, width, height, style, ctx);
 }
 
+void StreamingView::updateBitrateAdapter() {
+    if (!Settings::instance().bitrate_auto() ||
+        !Settings::instance().bitrate_adaptive())
+        return;
+
+    if (!session->is_active()) {
+        bitrateAdapter.restartWindow();
+        return;
+    }
+
+    const auto now = std::chrono::steady_clock::now();
+    if (now - bitrateSampleTime < std::chrono::seconds(1))
+        return;
+    bitrateSampleTime = now;
+
+    BitrateAdapter::Second second;
+    second.bitrate = session->bitrate();
+    second.poor = session->connection_status_is_poor();
+    LiGetEstimatedRttInfo(&second.rtt_ms, nullptr);
+    second.dropped_frames =
+        session->session_stats()->video_decode_stats.network_dropped_frames;
+    second.idr_requests = session->idr_requests();
+    second.pending_frames = LiGetPendingVideoFrames();
+
+    auto change = bitrateAdapter.update(second);
+    if (change == BitrateAdapter::Change::NONE)
+        return;
+
+    brls::Logger::info("StreamingView: {} bitrate, scale {}",
+                       change == BitrateAdapter::Change::LOWER ? "lowering" : "restoring",
+                       bitrateAdapter.scale());
+    brls::Application::notify(change == BitrateAdapter::Change::LOWER
+                                  ? "streaming/bitrate_lowered"_i18n
+                                  : "streaming/bitrate_restored"_i18n);
+    session->set_bitrate_scale(bitrateAdapter.scale());
+    session->restart();
+}
+
+void StreamingView::buildStatsDropped(uint32_t& out) const {
+    const uint32_t current = session->session_stats()->video_decode_stats.network_dropped_frames;
+    const uint32_t baseline = session->session_stats()->dropped_frames_baseline;
+    // Saturating subtraction: if the decoder was re-created mid-connection the
+    // cumulative counter can drop below the baseline, and a raw subtraction
+    // would wrap around (observed 4,294,954,603 = 2^32 - 21).
+    out = current >= baseline ? current - baseline : 0;
+}
+
 std::string StreamingView::buildStatsText() {
     auto stats = session->session_stats();
+
+    uint32_t droppedThisConnection = 0;
+    buildStatsDropped(droppedThisConnection);
 
     auto statistics = fmt::format(
                 "Estimated host PC frame rate: {:.{}f} FPS\n"
@@ -433,7 +484,7 @@ std::string StreamingView::buildStatsText() {
                               "Average decode time: {:.{}f} | {:.{}f} ms\n"
                               "Average decoder delay: {:.{}f} | {:.{}f} ms\n"
                               "Average rendering time: {:.{}f} ms\n",
-                              stats->video_decode_stats.network_dropped_frames,
+                              droppedThisConnection,
                               stats->video_decode_stats.current_receive_time, 2,
                               stats->video_decode_stats.session_receive_time, 2,
                               stats->video_decode_stats.current_decoding_time, 2,
@@ -459,7 +510,8 @@ std::string StreamingView::buildStatsText() {
             /*stats->video_render_stats.rendered_frames*/);
     }
 
-    statistics += fmt::format("Frames queue underflows | skipped: {} | {}\n"
+    statistics += fmt::format("Superseded by low-latency mode: {}\n"
+                              "Frames queue underflows | skipped: {} | {}\n"
                               "Queue empty | startup holds: {} | {}\n"
                               "Queue overflow | paced skips: {} | {}\n"
                               "Scheduled frame holds: {}\n"
@@ -467,6 +519,7 @@ std::string StreamingView::buildStatsText() {
                               "Playout resyncs | estimated source: {} | {:.2f} FPS\n"
                               "Max pushes between draws: {}\n"
                               "Frames queue depth | target | capacity: {} | {} | {}",
+                              AVFrameHolder::instance().getFrameQueueSupersededStat(),
                               AVFrameHolder::instance().getFakeFrameStat(),
                               AVFrameHolder::instance().getFrameDropStat(),
                               AVFrameHolder::instance().getFrameQueueEmptyStat(),

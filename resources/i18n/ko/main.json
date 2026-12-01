@@ -115,6 +115,8 @@
     "settings": {
         "audio_backend": "오디오 드라이버",
         "av1": "AV1 (실험용)",
+        "bitrate_adaptive": "연결이 나쁠 때 낮추기",
+        "bitrate_auto": "자동",
         "buttons": {
             "chat": "채팅(C)",
             "home": "홈",
@@ -178,6 +180,10 @@
         "system_button_duplication_error": "다른 작업이 이미 이 시스템 버튼을 사용하고 있습니다.",
         "touchscreen_mouse_mode": "터치스크린 모드",
         "use_hw_decoding": "하드웨어 가속 활성화",
+        "video_pacing": "비디오 페이싱",
+        "prefer_low_latency": "짧은 지연 선호(최신 프레임)",
+        "prefer_smooth_video": "부드러운 영상 선호(버퍼링)",
+        "one_slice_per_frame": "프레임당 단일 슬라이스(하드웨어 디코딩)",
         "use_system_button": "Use system button",
         "usops": "스트리밍 최적 재생 설정 사용",
         "video_bitrate": "동영상 전송율",
@@ -186,6 +192,8 @@
         "zero_threads": "0 (스레드 사용 안 함)"
     },
     "streaming": {
+        "bitrate_lowered": "연결 상태가 나빠 비트레이트를 낮춥니다",
+        "bitrate_restored": "연결이 안정되어 비트레이트를 복원합니다",
         "connection": "연결",
         "debug_info": "디버그 정보",
         "disconnect": "연결 해제",

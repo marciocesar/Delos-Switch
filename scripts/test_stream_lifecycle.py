@@ -51,11 +51,11 @@ void drain() {
     for(auto& fn:pending)fn();
 }
 }
-struct VideoDecodeStats {};
+struct VideoDecodeStats { uint32_t network_dropped_frames = 0; };
 struct VideoRenderStats {};
 struct NVGcontext {};
 struct AVFrame {};
-struct STREAM_CONFIGURATION {};
+struct STREAM_CONFIGURATION { int bitrate; };
 struct CONNECTION_LISTENER_CALLBACKS {};
 struct DECODER_RENDERER_CALLBACKS {};
 struct AUDIO_RENDERER_CALLBACKS {};
@@ -349,6 +349,7 @@ def main():
     controllers += stripped_header(ROOT / "app/src/streaming/InputManager.hpp")
     controllers += "\n#undef private\n"
     controllers += method(input_source, "void MoonlightInputManager::handleControllers(")
+    controllers += method(input_source, "void MoonlightInputManager::resetControllerState(")
     controllers += CONTROLLER_SCENARIOS
     library = (ROOT / "extern/moonlight-common-c/src/Connection.c").read_text()
     termination = TERMINATION

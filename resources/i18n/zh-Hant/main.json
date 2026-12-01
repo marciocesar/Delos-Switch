@@ -183,6 +183,7 @@
         "video_pacing": "視訊節奏",
         "prefer_low_latency": "偏好低延遲（最新畫面）",
         "prefer_smooth_video": "偏好流暢視訊（有緩衝）",
+        "one_slice_per_frame": "每幀單切片（硬體解碼）",
         "use_system_button": "Use system button",
         "usops": "使用串流最佳化設定",
         "video_bitrate": "影片位元率",

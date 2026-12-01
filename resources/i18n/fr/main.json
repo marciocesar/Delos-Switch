@@ -183,6 +183,7 @@
         "video_pacing": "Rythme vidéo",
         "prefer_low_latency": "Préférer la faible latence (image la plus récente)",
         "prefer_smooth_video": "Préférer une vidéo fluide (avec tampon)",
+        "one_slice_per_frame": "Tranche unique par image (décodage matériel)",
         "use_system_button": "Utiliser un bouton système",
         "usops": "Utiliser les paramètres optimaux pour le jeu",
         "video_bitrate": "Débit vidéo",

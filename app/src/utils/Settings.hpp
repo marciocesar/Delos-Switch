@@ -151,6 +151,12 @@ class Settings : public Singleton<Settings> {
     [[nodiscard]] bool low_latency_video() const { return m_low_latency_video; }
     void set_low_latency_video(bool enabled) { m_low_latency_video = enabled; }
 
+    // Ported from LL27, item 5: ask the host for a single slice per frame on
+    // the Switch 1 NVTEGRA path. Helps hardware decode, but single-slice
+    // encoding can cost more on the host, so it can be turned off.
+    [[nodiscard]] bool one_slice_per_frame() const { return m_one_slice_per_frame; }
+    void set_one_slice_per_frame(bool enabled) { m_one_slice_per_frame = enabled; }
+
     static int max_bitrate();
     static int default_bitrate(int width, int height, int fps);
 
@@ -375,8 +381,10 @@ class Settings : public Singleton<Settings> {
     bool m_bitrate_adaptive = false;
 #if defined(__SWITCH__) && !defined(__SWITCH2__)
     bool m_low_latency_video = true;
+    bool m_one_slice_per_frame = true;
 #else
     bool m_low_latency_video = false;
+    bool m_one_slice_per_frame = false;
 #endif
     bool m_enable_hdr = false;
     UpscalingMode m_upscaling_mode = UPSCALING_OFF;

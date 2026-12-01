@@ -397,6 +397,13 @@ SettingsTab::SettingsTab() {
     videoPacing->removeFromSuperView(true);
 #endif
 
+    oneSlicePerFrame->init("settings/one_slice_per_frame"_i18n,
+        Settings::instance().one_slice_per_frame(),
+        [](bool value) { Settings::instance().set_one_slice_per_frame(value); });
+#if !defined(__SWITCH__) || defined(__SWITCH2__)
+    oneSlicePerFrame->removeFromSuperView(true);
+#endif
+
     const float mbpsMaxLimit = Settings::max_bitrate();
     const float limitOffset = 500;
     const float limit = mbpsMaxLimit - limitOffset;

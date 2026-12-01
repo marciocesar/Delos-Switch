@@ -183,6 +183,7 @@
         "video_pacing": "Video pacing",
         "prefer_low_latency": "Prefer low latency (newest frame)",
         "prefer_smooth_video": "Prefer smooth video (buffered)",
+        "one_slice_per_frame": "Single slice per frame (hardware decode)",
         "use_system_button": "Use system button",
         "usops": "Use Streaming Optimal Playable Settings",
         "video_bitrate": "Video bitrate",

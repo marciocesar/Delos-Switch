@@ -46,6 +46,9 @@
             <brls:SelectorCell
                 id="video_pacing"/>
 
+            <brls:BooleanCell
+                id="one_slice_per_frame"/>
+
             <brls:Header
                 id="header"
                 title="@i18n/settings/video_bitrate"

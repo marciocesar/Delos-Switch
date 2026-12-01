@@ -183,6 +183,7 @@
         "video_pacing": "Ritmo de vídeo",
         "prefer_low_latency": "Preferir baja latencia (fotograma más reciente)",
         "prefer_smooth_video": "Preferir vídeo suave (con búfer)",
+        "one_slice_per_frame": "Porción única por fotograma (decodificación por hardware)",
         "use_system_button": "Use system button",
         "usops": "Usar ajustes óptimos para la transmisión",
         "video_bitrate": "Video bitrate",

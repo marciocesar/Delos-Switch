@@ -183,6 +183,7 @@
         "video_pacing": "Video-Taktung",
         "prefer_low_latency": "Geringe Latenz bevorzugen (neuestes Bild)",
         "prefer_smooth_video": "Weiches Video bevorzugen (gepuffert)",
+        "one_slice_per_frame": "Einzel-Slice pro Bild (Hardware-Dekodierung)",
         "use_system_button": "Use system button",
         "usops": "Optimale Streameinstellungen benutzen",
         "video_bitrate": "Video Bitrate",

@@ -183,6 +183,7 @@
         "video_pacing": "视频节奏",
         "prefer_low_latency": "偏好低延迟（最新帧）",
         "prefer_smooth_video": "偏好流畅视频（带缓冲）",
+        "one_slice_per_frame": "每帧单切片（硬件解码）",
         "use_system_button": "使用系统按键",
         "usops": "使用串流优化设置",
         "video_bitrate": "视频码率",

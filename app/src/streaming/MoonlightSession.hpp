@@ -8,6 +8,9 @@
 struct SessionStats {
     VideoDecodeStats video_decode_stats;
     VideoRenderStats video_render_stats;
+    // Baseline saved at each Connection started, so the overlay always shows
+    // the cumulative count for the current connection only (not all restarts).
+    uint32_t dropped_frames_baseline = 0;
 };
 
 class MoonlightSession {

@@ -51,7 +51,7 @@ void drain() {
     for(auto& fn:pending)fn();
 }
 }
-struct VideoDecodeStats {};
+struct VideoDecodeStats { uint32_t network_dropped_frames = 0; };
 struct VideoRenderStats {};
 struct NVGcontext {};
 struct AVFrame {};

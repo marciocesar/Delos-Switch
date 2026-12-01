@@ -105,6 +105,12 @@ void MoonlightSession::connection_started() {
     MoonlightInputManager::instance().resetControllerState();
     m_active_session->m_stop_requested = false;
     m_active_session->m_is_active = true;
+    // Save a baseline so the overlay always shows dropped frames for this
+    // connection only, even after a restart (avoids size_t underflow).
+    m_active_session->m_session_stats.dropped_frames_baseline =
+        m_active_session->m_session_stats.video_decode_stats.network_dropped_frames;
+    // Force an immediate stats refresh on the new connection.
+    m_active_session->m_last_stats_update_ms = 0;
 }
 
 void MoonlightSession::connection_terminated(int error_code) {

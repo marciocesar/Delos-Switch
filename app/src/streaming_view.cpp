@@ -472,7 +472,7 @@ std::string StreamingView::buildStatsText() {
                               "Average decode time: {:.{}f} | {:.{}f} ms\n"
                               "Average decoder delay: {:.{}f} | {:.{}f} ms\n"
                               "Average rendering time: {:.{}f} ms\n",
-                              stats->video_decode_stats.network_dropped_frames,
+                              stats->video_decode_stats.network_dropped_frames - stats->dropped_frames_baseline,
                               stats->video_decode_stats.current_receive_time, 2,
                               stats->video_decode_stats.session_receive_time, 2,
                               stats->video_decode_stats.current_decoding_time, 2,

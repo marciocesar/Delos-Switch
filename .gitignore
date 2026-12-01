@@ -16,3 +16,6 @@ __pycache__/
 # Local-only documentation (not for the remote yet)
 docs/ADJUSTMENTS.md
 .kiro/
+
+# Local-only streaming test results (session telemetry JSONs)
+docs/resultado_streaming_vibepollo/
